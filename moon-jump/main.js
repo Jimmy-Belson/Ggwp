@@ -381,10 +381,14 @@ function updateDust(t) {
 // ---------- 2D overlay helpers ----------
 const FONT = '"Inter", "DejaVu Sans", sans-serif';
 function text(s, x, y, o = {}) {
-  const { size = 72, color = '#fff', align = 'center', alpha = 1, scale = 1, stroke = size * 0.2, weight = 900, rot = 0 } = o;
+  const { size = 72, color = '#fff', align = 'center', alpha = 1, stroke = size * 0.2, weight = 900, rot = 0, maxW = 1000 } = o;
+  let { scale = 1 } = o;
   if (alpha <= 0.001) return;
-  ctx.save(); ctx.globalAlpha = alpha; ctx.translate(x, y); ctx.rotate(rot); ctx.scale(scale, scale);
-  ctx.font = `${weight} ${size}px ${FONT}`; ctx.textAlign = align; ctx.textBaseline = 'middle';
+  s = L(s);
+  ctx.save(); ctx.font = `${weight} ${size}px ${FONT}`;
+  const mw = ctx.measureText(s).width; if (mw > maxW) scale *= maxW / mw;
+  ctx.globalAlpha = alpha; ctx.translate(x, y); ctx.rotate(rot); ctx.scale(scale, scale);
+  ctx.textAlign = align; ctx.textBaseline = 'middle';
   ctx.lineJoin = 'round'; ctx.miterLimit = 2;
   if (stroke > 0) { ctx.lineWidth = stroke; ctx.strokeStyle = 'rgba(0,0,0,0.95)'; ctx.strokeText(s, 0, 0); }
   ctx.fillStyle = color; ctx.fillText(s, 0, 0); ctx.restore();
@@ -402,8 +406,28 @@ function vignette(strength = 0.55, color = '0,0,0') {
   ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
 }
 
+// ---------- localization ----------
+export const LANG = qs.get('lang') || 'en';
+const RU = {
+  'WHAT IF YOU': 'ЧТО, ЕСЛИ', 'JUMPED ON': 'ПРЫГНУТЬ', 'THE MOON?': 'НА ЛУНЕ?',
+  'GRAVITY': 'ГРАВИТАЦИЯ', 'EARTH': 'ЗЕМЛЯ', 'MOON': 'ЛУНА', '9.8 m/s²': '9,8 м/с²', '1.6 m/s²': '1,6 м/с²',
+  'EARTH: 0.5 m': 'ЗЕМЛЯ: 0,5 м', 'MOON: 3 m': 'ЛУНА: 3 м', 'HOOP: 3.05 m': 'КОЛЬЦО: 3,05 м',
+  'HANG TIME': 'ЗАВИС В ВОЗДУХЕ', 'THE CATCH': 'ПОДВОХ', 'SUIT + BACKPACK': 'СКАФАНДР + РАНЕЦ', '≈ 90 kg': '≈ 90 кг',
+  '= 1 EXTRA PERSON': '= ЕЩЁ ОДИН ЧЕЛОВЕК', 'STIFF!': 'ЖЁСТКИЙ!', 'REAL APOLLO JUMP': 'ПРЫЖОК НА «АПОЛЛОНЕ»',
+  '≈ 40 cm': '≈ 40 см', '40 cm': '40 см', 'JUMP OFF THE MOON?': 'СПРЫГНУТЬ С ЛУНЫ?', 'YOU: ~3 m/s': 'ТЫ: ~3 м/с',
+  'NO.': 'НЕТ.', 'ESCAPE SPEED': 'ВТОРАЯ КОСМИЧЕСКАЯ', '2.4 km/s': '2,4 км/с', '(8,600 km/h)': '(8 600 км/ч)',
+  'HUMAN JUMP': 'ПРЫЖОК ЧЕЛОВЕКА', '3 m/s': '3 м/с', 'ESCAPE': 'ВТОРАЯ КОСМИЧЕСКАЯ', '2,400 m/s': '2 400 м/с',
+  'SLOW MOTION': 'ЗАМЕДЛЕНИЕ', 'NO DUST CLOUD': 'НИКАКОГО ОБЛАКА', 'NO AIR =': 'НЕТ ВОЗДУХА =', 'PERFECT ARCS': 'ИДЕАЛЬНЫЕ ДУГИ',
+  'NO SUIT?': 'БЕЗ СКАФАНДРА?', "YOU WOULDN'T": 'ТЫ НЕ', 'EXPLODE': 'ВЗОРВЁШЬСЯ', 'CONSCIOUS FOR': 'В СОЗНАНИИ ЕЩЁ',
+};
+function L(s) {
+  if (LANG !== 'ru') return s;
+  if (RU[s]) return RU[s];
+  return s.replace(/(\d)\.(\d)/g, '$1,$2').replace(/ s$/, ' с');
+}
+
 // captions (timed to the voiceover)
-const CAPS = [
+const CAPS_EN = [
   [0.0, 1.9, 'WHAT IF YOU JUMPED ON THE MOON?', ['MOON?']],
   [2.03, 4.1, 'YOU CROUCH DOWN ON THE GREY DUST...', ['CROUCH']],
   [4.17, 6.3, 'AND PUSH OFF AS HARD AS YOU CAN', ['PUSH', 'OFF']],
@@ -429,6 +453,43 @@ const CAPS = [
   [51.87, 53.15, "YOU WOULDN'T EXPLODE...", ['EXPLODE...']],
   [53.22, 56.5, "BUT YOU'D HAVE ABOUT 15 SECONDS BEFORE YOU PASSED OUT", ['15', 'SECONDS']],
 ];
+// Russian lines (same order as CAPS_EN); their times come from RU_TIMES (start, end per line in the Russian voiceover)
+const CAPS_RU_TEXT = [
+  ['Что, если подпрыгнуть на Луне?', ['ЛУНЕ?']],
+  ['Ты приседаешь на серую пыль...', ['ПРИСЕДАЕШЬ']],
+  ['и отталкиваешься изо всех сил', ['ОТТАЛКИВАЕШЬСЯ']],
+  ['Гравитация на Луне — всего одна шестая от земной', ['ОДНА', 'ШЕСТАЯ']],
+  ['Прыжок, который на Земле поднимает тебя на полметра...', ['ПОЛМЕТРА...']],
+  ['здесь подбросит тебя примерно на три метра', ['ТРИ', 'МЕТРА']],
+  ['Это высота баскетбольного кольца', ['БАСКЕТБОЛЬНОГО', 'КОЛЬЦА']],
+  ['И ты зависаешь в воздухе', ['ЗАВИСАЕШЬ']],
+  ['На Земле прыжок длится меньше секунды', ['МЕНЬШЕ', 'СЕКУНДЫ']],
+  ['А здесь ты паришь почти четыре секунды', ['ЧЕТЫРЕ', 'СЕКУНДЫ']],
+  ['Но есть подвох', ['ПОДВОХ']],
+  ['Скафандр весит примерно как ещё один человек,', ['ЕЩЁ', 'ОДИН', 'ЧЕЛОВЕК,']],
+  ['и он очень жёсткий', ['ЖЁСТКИЙ']],
+  ['Настоящие астронавты «Аполлона» подпрыгивали всего сантиметров на 40', ['40', 'САНТИМЕТРОВ']],
+  ['А можно спрыгнуть с Луны насовсем?', ['СПРЫГНУТЬ', 'НАСОВСЕМ?']],
+  ['Нет.', ['НЕТ.']],
+  ['Для этого нужно оттолкнуться со скоростью 2,4 километра в секунду', ['2,4', 'КИЛОМЕТРА', 'В', 'СЕКУНДУ']],
+  ['Это примерно в 800 раз быстрее, чем может прыгнуть человек', ['800', 'РАЗ']],
+  ['Когда ты приземляешься, пыль не поднимается облаком', ['НЕ', 'ПОДНИМАЕТСЯ', 'ОБЛАКОМ']],
+  ['Без воздуха...', ['ВОЗДУХА...']],
+  ['каждая пылинка летит по идеальной дуге и падает обратно', ['ИДЕАЛЬНОЙ', 'ДУГЕ']],
+  ['А если прыгнуть без скафандра?', ['БЕЗ', 'СКАФАНДРА?']],
+  ['Ты не взорвёшься...', ['ВЗОРВЁШЬСЯ...']],
+  ['но у тебя будет секунд 15, прежде чем ты потеряешь сознание', ['15', 'СЕКУНД']],
+];
+const RU_TIMES = JSON.parse(qs.get('ruTimes') || 'null');
+const CAPS = LANG === 'ru' && RU_TIMES ? CAPS_RU_TEXT.map(([s, hl], i) => [RU_TIMES[i][0], RU_TIMES[i][1], s.toUpperCase(), hl]) : CAPS_EN;
+// map output time -> English master timeline (piecewise linear between line starts)
+const RU_END = RU_TIMES ? RU_TIMES[RU_TIMES.length - 1][1] + 1.05 : END;
+function warp(t) {
+  if (!(LANG === 'ru' && RU_TIMES)) return t;
+  const a = [0, ...RU_TIMES.slice(1).map(r => r[0] - 0.12), RU_END], b = [0, ...CAPS_EN.slice(1).map(c => c[0] - 0.12), END];
+  for (let i = 0; i < a.length - 1; i++) if (t <= a[i + 1]) return b[i] + (b[i + 1] - b[i]) * (t - a[i]) / (a[i + 1] - a[i]);
+  return END;
+}
 function drawCaption(t) {
   const cap = CAPS.find(c => t >= c[0] && t < c[1]); if (!cap) return;
   const [t0, , s, hl] = cap; const size = 70; ctx.font = `900 ${size}px ${FONT}`;
@@ -452,7 +513,8 @@ function sunAt(x, y, z) { sun.target.position.set(x, y, z); sun.position.set(x +
 const V0 = 3.12; // m/s -> ~3 m apex on the Moon
 const G_MOON = 1.62, G_EARTH = 9.81;
 
-function renderScene(t) {
+function renderScene(tOut) {
+  const t = warp(tOut);
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   sunAt(0, 0, 0); hemi.intensity = 0.55; renderer.toneMappingExposure = 1.05;
   placeEarth(-38, 62, -250, 17);
@@ -659,12 +721,12 @@ function renderScene(t) {
   ctx.setTransform(SCALE, 0, 0, SCALE, 0, 0);
   vignette(0.45);
   for (const f of post) f();
-  drawCaption(t);
+  drawCaption(tOut);
   // fade in / out
   const fade = Math.max(1 - ss(0, 0.25, t), ss(56.5, END - 0.1, t));
   if (fade > 0) { ctx.fillStyle = `rgba(0,0,0,${fade})`; ctx.fillRect(0, 0, W, H); }
 }
 
 window.renderFrame = (t, q = 0.92) => { renderScene(t); return out.toDataURL('image/jpeg', q); };
-window.END = END;
+window.END = LANG === 'ru' && RU_TIMES ? RU_END : END;
 window.__ready = document.fonts.load(`900 64px Inter`).then(() => document.fonts.ready).then(() => true);

@@ -31,7 +31,9 @@ const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=sw
 const page = await browser.newPage({ viewport: { width: 400, height: 400 } });
 page.on('console', m => { if (m.type() === 'error' || m.type() === 'warning') console.log('[page]', m.text()); });
 page.on('pageerror', e => console.log('[pageerror]', e.message));
-await page.goto(`http://localhost:${port}/index.html?scale=${scale}`);
+const lang = opt('lang', 'en'); const timesFile = opt('times', null);
+const extra = timesFile ? `&ruTimes=${encodeURIComponent(fs.readFileSync(path.join(ROOT, timesFile), 'utf8'))}` : '';
+await page.goto(`http://localhost:${port}/index.html?scale=${scale}&lang=${lang}${extra}`);
 await page.waitForFunction(() => window.__ready !== undefined, null, { timeout: 120000 });
 await page.evaluate(() => window.__ready);
 const END = await page.evaluate(() => window.END);
