@@ -1,5 +1,0 @@
-frame 0/2009  4s elapsed  eta 7080s
-[page] [.WebGL-0x47c00175400]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels
-[page] [.WebGL-0x47c00175400]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels
-[page] [.WebGL-0x47c00175400]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels
-[page] [.WebGL-0x47c00175400]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)
