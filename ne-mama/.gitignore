@@ -1,0 +1,4 @@
+node_modules/
+build/
+previews/
+build_log*.txt
