@@ -33,7 +33,7 @@ page.on('console', m => { if (m.type() === 'error' || m.type() === 'warning') co
 page.on('pageerror', e => console.log('[pageerror]', e.message));
 const lang = opt('lang', 'en'); const timesFile = opt('times', null);
 const extra = timesFile ? `&ruTimes=${encodeURIComponent(fs.readFileSync(path.join(ROOT, timesFile), 'utf8'))}` : '';
-await page.goto(`http://localhost:${port}/index.html?scale=${scale}&lang=${lang}${extra}`);
+await page.goto(`http://localhost:${port}/index.html?scale=${scale}${opt('q', '')}`);
 await page.waitForFunction(() => window.__ready !== undefined, null, { timeout: 120000 });
 await page.evaluate(() => window.__ready);
 const END = await page.evaluate(() => window.END);
